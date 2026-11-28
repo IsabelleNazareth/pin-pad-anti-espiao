@@ -3,3 +3,20 @@ O tema do grupo é Tema B - PIN pad anti-espião, cujo objetivo é criar um tecl
 está observando a digitação e toma medidas para proteger o cliente. Os requisitos mínimos definidos pelo professor são: 
 teclado numérico com embaralhamento, webcam com OpenCV para contar rostos voltados para a tela, sensor de distância para 
 detectar aproximação, reação de proteção (embaralhar, avisar e pausar a digitação) e painel de eventos de risco sem armazenar imagens.
+
+API REST
+POST /usuarios
+Cria um novo usuário autorizado a utilizar o PIN Pad.
+
+GET /usuarios
+Lista todos os usuários cadastrados.
+
+POST /incidentes
+Registra uma tentativa de espionagem detectada pelo sistema.
+
+GET /incidentes
+Lista todos os incidentes armazenados.
+
+GET /incidentes/<usuario_id>
+Retorna apenas os incidentes associados ao usuário informado.
+
