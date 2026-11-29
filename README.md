@@ -25,3 +25,11 @@ Coleção usuarios
 Exemplo de documento:
 
 { "_id": "...", "nome": "Genesis", "pin": "1234", "ativo": true }
+
+
+GET /usuarios
+Retorna todos os usuários cadastrados.
+
+# Retorna todos os usuários presentes no banco
+Exemplo de resposta
+[ { "_id":"...", "nome":"Genesis", "pin":"1234", "ativo":true } ]
