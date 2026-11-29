@@ -33,3 +33,7 @@ Retorna todos os usuários cadastrados.
 # Retorna todos os usuários presentes no banco
 Exemplo de resposta
 [ { "_id":"...", "nome":"Genesis", "pin":"1234", "ativo":true } ]
+
+
+#Vamos identificar o usuário pelo PIN. Se fosse na vida real precisaríamos de uma foto para reconhecimento facial,mas não é o escopo do nosso projeto.
+#Identificamos pelo pin, caso haja a presença de mais uma pessoa captada pela câmera, o vídeo é gravado e enviado para o Banco de Dados. 
