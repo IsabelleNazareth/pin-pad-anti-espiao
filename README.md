@@ -1,76 +1,73 @@
+# 🛡️ PIN Pad Anti-Espião (Tema B)
 
-O tema do grupo é Tema B - PIN pad anti-espião, cujo objetivo é criar um teclado de PIN que detecta quando alguém 
-está observando a digitação e toma medidas para proteger o cliente. Os requisitos mínimos definidos pelo professor são: 
-teclado numérico com embaralhamento, webcam com OpenCV para contar rostos voltados para a tela, sensor de distância para 
-detectar aproximação, reação de proteção (embaralhar, avisar e pausar a digitação) e painel de eventos de risco sem armazenar imagens.
+Projeto desenvolvido para a disciplina de **Microcontroladores**, com o objetivo de criar um teclado de PIN seguro que detecta tentativas de espionagem visual (*shoulder surfing*) ou aproximação indevida durante a digitação e aplica medidas ativas de proteção ao usuário.
 
-API REST
-POST /usuarios
-Cria um novo usuário autorizado a utilizar o PIN Pad.
+---
 
-GET /usuarios
-Lista todos os usuários cadastrados.
+## 📋 Requisitos Mínimos do Projeto
 
-POST /incidentes
-Registra uma tentativa de espionagem detectada pelo sistema.
+- **Teclado Numérico Dinâmico:** Layout com embaralhamento aleatório das teclas.
+- **Visão Computacional:** Uso de webcam com **OpenCV** para detectar e contar rostos voltados para a tela.
+- **Sensor de Proximidade:** Sensor de distância para identificar aproximação indevida de terceiros.
+- **Reação de Proteção:** Embaralhar novamente o teclado, emitir alerta visual/sonoro e pausar a digitação ao detectar risco.
+- **Painel de Monitoramento:** Interface para exibição de eventos de risco (*Nota: verificar alinhamento entre o requisito original de "não armazenar imagens" e a solicitação recente de gravação de vídeos de incidentes*).
 
-GET /incidentes
-Lista todos os incidentes armazenados.
+---
 
-GET /incidentes/<usuario_id>
-Retorna apenas os incidentes associados ao usuário informado.
+## ⚙️ Arquitetura e Fluxo de Funcionamento
 
+1. **Identificação do Usuário:** Como o reconhecimento facial está fora do escopo deste protótipo, o usuário é identificado diretamente pelo **PIN** digitado.
+2. **Monitoramento Contínuo:** Durante a operação, a câmera (OpenCV) e o sensor de distância monitoram o ambiente em busca de mais de uma pessoa ou aproximação suspeita.
+3. **Detecção e Registro de Risco:** Caso seja detectada a presença de outra pessoa observando a tela, o sistema aciona as contramedidas de proteção, grava o registro do incidente e o envia para o banco de dados vinculado ao usuário identificado.
 
-Coleção usuarios
-Exemplo de documento:
+---
 
-{ "_id": "...", "nome": "Genesis", "pin": "1234", "ativo": true }
+## 👥 Divisão de Tarefas e Integração
 
+| Integrante | Responsabilidade | Escopo Técnico |
+| :--- | :--- | :--- |
+| **Yuri** | Hardware / Interface de Entrada | Implementação do teclado numérico e lógica de embaralhamento. |
+| **Isabelle** | Visão Computacional / Sensores | Detecção de riscos (OpenCV + sensor de distância) e captura de vídeo. |
+| **Genesis** | Backend / Regras de Negócio | Identificação do usuário via PIN e registro de incidentes no banco. |
+| **Nicolas** | Frontend / Dashboard | Exibição dos incidentes associados a cada usuário cadastrado. |
 
-GET /usuarios
-Retorna todos os usuários cadastrados.
+---
 
-# Retorna todos os usuários presentes no banco
-Exemplo de resposta
-[ { "_id":"...", "nome":"Genesis", "pin":"1234", "ativo":true } ]
+## 🌐 Documentação da API REST
 
+### Endpoints Planejados
 
-# Vamos identificar o usuário pelo PIN. Se fosse na vida real precisaríamos de uma foto para reconhecimento facial,mas não é o escopo do nosso projeto.
-# Identificamos pelo pin, caso haja a presença de mais uma pessoa captada pela câmera, o vídeo é gravado e enviado para o Banco de Dados. 
+| Método | Rota | Descrição |
+| :--- | :--- | :--- |
+| `POST` | `/usuarios` | Cria um novo usuário autorizado a utilizar o PIN Pad. |
+| `GET` | `/usuarios` | Lista todos os usuários cadastrados no banco. |
+| `POST` | `/login` | Recebe um PIN e identifica o usuário correspondente. |
+| `POST` | `/incidentes` | Registra uma tentativa de espionagem detectada pelo sistema. |
+| `GET` | `/incidentes` | Lista todos os incidentes armazenados. |
+| `GET` | `/incidentes/<usuario_id>` | Retorna apenas os incidentes associados ao usuário informado. |
 
+---
 
-Pensando na integração do grupo
+### Status de Implementação
 
-Yuri
-Faz o teclado e embaralhamento.
+- [x] `POST /usuarios` — Cadastra um usuário.
+- [x] `GET /usuarios` — Lista usuários cadastrados.
+- [x] `POST /login` — Recebe um PIN e identifica o usuário correspondente.
+- [x] `POST /incidentes` — Recebe o registro de um incidente contendo `nome`, `id` e `video` *(padronizar letra minúscula na rota `/incidentes`)*.
+- [ ] `GET /incidentes` — Listagem geral de incidentes.
+- [ ] `GET /incidentes/<usuario_id>` — Listagem filtrada por usuário.
 
-Isabelle
-Detecta riscos e gera vídeos.
+---
 
-Você
-Descobre quem digitou o PIN e registra os incidentes.
+## 🗄️ Estrutura do Banco de Dados
 
-Nicolas
-Exibe os incidentes associados aos usuários.
+### Coleção `usuarios`
 
-# Dùvida
-Aqui vem uma questão importante. A maquina precisa saber quem é o usuário para que o possível vídeo de um incidente seja gravado e guardado no DB. Como o teclado vai estar relacionado ao usuário específico?
-Fazemos um pin como uma espécie de login do usuário e depois abrimos o layout da senha ?
-Precisamos decidir pois o professor pediu que que guardássemos vídeos de incidentes. 
-
-
-# Rotas implementadas
-POST /usuarios
-
-Cadastra um usuário.
-
-GET /usuarios
-
-Lista usuários cadastrados.
-
-POST /login
-
-Recebe um PIN e identifica o usuário correspondente.
-
-POST /Incidentes
-Recebe o registo de um incidente que possui nome, id, video
+**Exemplo de documento:**
+```json
+{
+  "_id": "...",
+  "nome": "Genesis",
+  "pin": "1234",
+  "ativo": true
+}
