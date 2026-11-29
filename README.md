@@ -71,3 +71,6 @@ Lista usuários cadastrados.
 POST /login
 
 Recebe um PIN e identifica o usuário correspondente.
+
+POST /Incidentes
+Recebe o registo de um incidente que possui nome, id, video
