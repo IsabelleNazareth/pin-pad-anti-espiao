@@ -20,3 +20,8 @@ Lista todos os incidentes armazenados.
 GET /incidentes/<usuario_id>
 Retorna apenas os incidentes associados ao usuário informado.
 
+
+Coleção usuarios
+Exemplo de documento:
+
+{ "_id": "...", "nome": "Genesis", "pin": "1234", "ativo": true }
