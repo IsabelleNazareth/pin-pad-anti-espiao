@@ -57,3 +57,17 @@ Exibe os incidentes associados aos usuários.
 Aqui vem uma questão importante. A maquina precisa saber quem é o usuário para que o possível vídeo de um incidente seja gravado e guardado no DB. Como o teclado vai estar relacionado ao usuário específico?
 Fazemos um pin como uma espécie de login do usuário e depois abrimos o layout da senha ?
 Precisamos decidir pois o professor pediu que que guardássemos vídeos de incidentes. 
+
+
+# Rotas implementadas
+POST /usuarios
+
+Cadastra um usuário.
+
+GET /usuarios
+
+Lista usuários cadastrados.
+
+POST /login
+
+Recebe um PIN e identifica o usuário correspondente.
