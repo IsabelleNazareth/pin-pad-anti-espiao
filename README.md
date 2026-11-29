@@ -37,3 +37,18 @@ Exemplo de resposta
 
 # Vamos identificar o usuário pelo PIN. Se fosse na vida real precisaríamos de uma foto para reconhecimento facial,mas não é o escopo do nosso projeto.
 # Identificamos pelo pin, caso haja a presença de mais uma pessoa captada pela câmera, o vídeo é gravado e enviado para o Banco de Dados. 
+
+
+Pensando na integração do grupo
+
+Yuri
+Faz o teclado e embaralhamento.
+
+Isabelle
+Detecta riscos e gera vídeos.
+
+Você
+Descobre quem digitou o PIN e registra os incidentes.
+
+Nicolas
+Exibe os incidentes associados aos usuários.
