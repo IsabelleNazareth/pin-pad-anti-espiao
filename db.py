@@ -48,7 +48,7 @@ def sessao():
 @app.route("/usuarios", methods=["POST"])
 def criar_usuario():
     d = request.get_json()
-    if usuarios.find_one({"pin": d["pin"]}):  # o login identifica pelo PIN, então ele é único
+    if usuarios.find_one({"pin": d["pin"]}):  
         return jsonify({"sucesso": False, "mensagem": "PIN ja em uso"}), 409
     usuarios.insert_one({"nome": d["nome"], "pin": d["pin"], "ativo": True})
     return jsonify({"sucesso": True, "mensagem": "Usuario criado com sucesso"})
@@ -111,5 +111,5 @@ def stream():
 
 if __name__ == "__main__":
     vigia.iniciar()
-    # sem debug: o reloader abriria a webcam duas vezes
+    
     app.run(port=5000, threaded=True)
