@@ -71,3 +71,19 @@ Projeto desenvolvido para a disciplina de **Microcontroladores**, com o objetivo
   "pin": "1234",
   "ativo": true
 }
+
+```
+
+---
+
+## ▶️ Como rodar o painel
+
+1. Suba o MongoDB local e instale as dependências: `pip install -r requirements.txt`
+2. `python db.py` (abre a webcam, detecta rostos, grava os incidentes e serve o painel)
+3. Abra `http://localhost:5000`, cadastre um usuário e entre com o PIN.
+
+> Não rode `main.py` junto com `db.py`: só um programa pode usar a webcam por vez.
+
+- [x] `GET /incidentes` e `GET /incidentes/<usuario_id>` (filtros `?horas=` e `?limite=`)
+- [x] Painel: login por PIN, câmera ao vivo (`/stream`) e gravações do usuário
+- [x] Gravação automática de clipe em `videos/` quando um espião é detectado

@@ -165,7 +165,7 @@
       deleteOneChar();
       return;
     }
-    if (col == 3 && row >= 2 { // "E" unificado (Y: 200..320)
+    if (col == 3 && row >= 2) { // "E" unificado (Y: 200..320)
       Serial.print("Botao E (Confirmar): ");
       Serial.println(entrada);
       return;
