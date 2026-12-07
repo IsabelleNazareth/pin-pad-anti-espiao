@@ -20,6 +20,7 @@ def main():
         rostos = modelo.detect(img)
         alerta_espiao_critico = False
         alerta_possivel_espiao = False
+        quantidade_rostos_detectados = len(rostos)
 
         # Ordena os rostos por tamanho (Área da caixa = largura * altura)
         # O rosto mais próximo da câmera será sempre o índice 0
