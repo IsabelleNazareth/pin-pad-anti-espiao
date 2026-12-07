@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIN Pad Anti-Espião · Vigilância</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{--bg:#e9edf1;--card:#fff;--ink:#14213d;--mut:#5c6b80;--line:#d3dae3;--ac:#2a6f97;--bad:#d62839;--ok:#2f8f5b;--rec:#0d1520}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:6px;padding:10px 16px;background:var(--ink);color:#fff;font-weight:600}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+label{display:block;font-weight:500;margin:14px 0 6px}
+.hidden{display:none!important}
+
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:28px}
+.box h1{font-size:22px;margin:0 0 4px}
+.box p{margin:0 0 8px;color:var(--mut)}
+.pin{letter-spacing:.4em;font-family:"IBM Plex Mono",monospace;font-size:20px}
+.box button.main{width:100%;margin-top:20px}
+.alt{margin-top:14px;text-align:center;color:var(--mut)}
+.alt a{color:var(--ac);cursor:pointer;font-weight:500}
+.msg{min-height:20px;margin-top:10px;color:var(--bad);font-weight:500}
+
+/* painel */
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 24px;background:var(--ink);color:#fff}
+header b{font-size:17px}
+header span{color:#b6c3d6;margin-right:14px}
+header button{background:#fff2;padding:8px 14px}
+main{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:20px;padding:20px 24px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:14px}}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+h2{font-size:16px;margin:0 0 12px}
+.cam{position:relative;background:var(--rec);border:4px solid var(--rec);border-radius:8px;aspect-ratio:4/3;overflow:hidden}
+.cam img{width:100%;height:100%;object-fit:contain;display:block}
+.cam.alerta{border-color:var(--bad);animation:pulso 1s steps(2) infinite}
+@keyframes pulso{50%{border-color:#d6283955}}
+@media(prefers-reduced-motion:reduce){.cam.alerta{animation:none}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{padding:6px 12px;border-radius:999px;background:#eef2f6;border:1px solid var(--line);font-weight:500}
+.chip.ok{background:#e4f4ea;border-color:#b5dec5;color:var(--ok)}
+.chip.bad{background:#fde7e9;border-color:#f3b4ba;color:var(--bad)}
+.filtros{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.filtros label{margin:0 0 4px;font-size:13px;color:var(--mut)}
+video{width:100%;border-radius:8px;background:var(--rec);margin-bottom:12px;aspect-ratio:4/3}
+ul{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto}
+li button{width:100%;text-align:left;background:transparent;color:var(--ink);border:1px solid var(--line);margin-bottom:6px;font-weight:500;display:flex;justify-content:space-between}
+li button[aria-current=true]{border-color:var(--ac);background:#eaf3f9}
+li small{color:var(--mut);font-weight:400}
+.vazio{color:var(--mut);padding:10px 0}
+</style>
+</head>
+<body>
+
+<div id="login" class="hidden">
+  <div class="box">
+    <h1>PIN Pad Anti-Espião</h1>
+    <p id="sub">Digite seu PIN para ver a câmera e suas gravações.</p>
+    <form id="form" autocomplete="off">
+      <div id="campo-nome" class="hidden">
+        <label for="nome">Nome</label>
+        <input id="nome" maxlength="40">
+      </div>
+      <label for="pin">PIN</label>
+      <input id="pin" class="pin" type="password" inputmode="numeric" maxlength="10" required>
+      <button class="main" id="enviar">Entrar</button>
+    </form>
+    <div class="msg" id="erro" role="alert"></div>
+    <div class="alt"><span id="troca-txt">Ainda não tem acesso?</span> <a id="troca" tabindex="0" role="button">Cadastrar usuário</a></div>
+  </div>
+</div>
+
+<div id="painel" class="hidden">
+  <header>
+    <b>Vigilância do PIN Pad</b>
+    <div><span id="quem"></span><button id="sair">Sair</button></div>
+  </header>
+  <main>
+    <section aria-label="Câmera ao vivo">
+      <h2>Câmera ao vivo</h2>
+      <div class="cam" id="cam"><img id="img" alt="Imagem ao vivo da webcam do PIN Pad"></div>
+      <div class="chips">
+        <span class="chip" id="c-rostos">Rostos: 0</span>
+        <span class="chip" id="c-alerta">Sem risco</span>
+        <span class="chip" id="c-rec">Sem gravação</span>
+      </div>
+    </section>
+    <section aria-label="Gravações">
+      <h2>Últimas gravações de <span id="quem2"></span></h2>
+      <div class="filtros">
+        <div><label for="f-per">Período</label>
+          <select id="f-per"><option value="24">Últimas 24 horas</option><option value="168">Últimos 7 dias</option><option value="">Todo o período</option></select></div>
+        <div><label for="f-lim">Quantidade</label>
+          <select id="f-lim"><option>5</option><option selected>10</option><option>25</option></select></div>
+      </div>
+      <video id="player" controls class="hidden"></video>
+      <ul id="lista"></ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const api = (u, o) => fetch(u, o).then(r => r.json());
+const post = (u, b) => api(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b || {})});
+let user = null, timer = null, gravando = false, cadastro = false;
+
+function telaLogin() {
+  $("#painel").classList.add("hidden"); $("#login").classList.remove("hidden");
+  $("#pin").value = ""; $("#pin").focus();
+}
+function modo(c) {
+  cadastro = c;
+  $("#campo-nome").classList.toggle("hidden", !c);
+  $("#nome").required = c;
+  $("#enviar").textContent = c ? "Cadastrar e entrar" : "Entrar";
+  $("#troca").textContent = c ? "Voltar ao login" : "Cadastrar usuário";
+  $("#troca-txt").textContent = c ? "Já tem PIN?" : "Ainda não tem acesso?";
+  $("#sub").textContent = c ? "Crie um usuário com nome e PIN." : "Digite seu PIN para ver a câmera e suas gravações.";
+  $("#erro").textContent = "";
+}
+$("#troca").onclick = () => modo(!cadastro);
+$("#troca").onkeydown = e => { if (e.key === "Enter" || e.key === " ") modo(!cadastro); };
+
+$("#form").onsubmit = async e => {
+  e.preventDefault();
+  const pin = $("#pin").value.trim();
+  if (cadastro) {
+    const r = await post("/usuarios", {nome: $("#nome").value.trim(), pin});
+    if (!r.sucesso) return $("#erro").textContent = r.mensagem === "PIN ja em uso" ? "Esse PIN já está em uso. Escolha outro." : "Não foi possível cadastrar.";
+  }
+  const r = await post("/login", {pin});
+  if (!r.sucesso) { $("#erro").textContent = "PIN inválido. Confira os números e tente de novo."; return; }
+  entrar(r);
+};
+
+function entrar(u) {
+  user = u;
+  $("#login").classList.add("hidden"); $("#painel").classList.remove("hidden");
+  $("#quem").textContent = "Usuário: " + u.nome; $("#quem2").textContent = u.nome;
+  $("#img").src = "/stream";
+  clearInterval(timer); timer = setInterval(atualizarStatus, 1000);
+  carregar();
+}
+$("#sair").onclick = async () => {
+  await post("/logout"); clearInterval(timer);
+  $("#img").removeAttribute("src"); $("#player").pause(); user = null; modo(false); telaLogin();
+};
+
+async function atualizarStatus() {
+  try {
+    const s = await api("/status");
+    $("#c-rostos").textContent = "Rostos: " + s.rostos;
+    const a = $("#c-alerta"), r = $("#c-rec");
+    a.textContent = s.alerta ? "Espião detectado" : "Sem risco";
+    a.className = "chip " + (s.alerta ? "bad" : "ok");
+    r.textContent = s.gravando ? "Gravando incidente" : "Sem gravação";
+    r.className = "chip " + (s.gravando ? "bad" : "");
+    $("#cam").classList.toggle("alerta", s.alerta);
+    if (gravando && !s.gravando) setTimeout(carregar, 800); // clipe acabou de ser salvo
+    gravando = s.gravando;
+  } catch (e) { $("#c-alerta").textContent = "Sem conexão com o servidor"; }
+}
+
+async function carregar() {
+  if (!user) return;
+  const q = new URLSearchParams({limite: $("#f-lim").value});
+  if ($("#f-per").value) q.set("horas", $("#f-per").value);
+  const itens = await api(`/incidentes/${user.usuario_id}?${q}`);
+  const ul = $("#lista"); ul.innerHTML = "";
+  if (!itens.length) { ul.innerHTML = '<li class="vazio">Nenhuma gravação nesse período. Elas aparecem aqui quando um espião é detectado.</li>'; return; }
+  for (const i of itens) {
+    const li = document.createElement("li"), b = document.createElement("button");
+    const d = new Date(i.data_hora);
+    b.innerHTML = `<span>${d.toLocaleDateString("pt-BR")} ${d.toLocaleTimeString("pt-BR")}</span><small>${i.tipo}</small>`;
+    b.onclick = () => {
+      const p = $("#player"); p.src = "/video/" + i.video; p.classList.remove("hidden"); p.play();
+      ul.querySelectorAll("button").forEach(x => x.removeAttribute("aria-current")); b.setAttribute("aria-current", "true");
+    };
+    li.append(b); ul.append(li);
+  }
+}
+$("#f-per").onchange = $("#f-lim").onchange = carregar;
+
+(async () => { const s = await api("/sessao"); s.usuario_id ? entrar(s) : telaLogin(); })();
+</script>
+</body>
+</html>
