@@ -3,7 +3,7 @@ from datetime import datetime
 from YuNetModel import YuNetModel
 
 PASTA = "videos"
-# o navegador só toca H.264 (avc1) ou VP8 (webm); mp4v é o último recurso
+
 CODECS = [("avc1", "mp4"), ("VP80", "webm"), ("mp4v", "mp4")]
 FONTE = cv2.FONT_HERSHEY_SIMPLEX
 
@@ -12,8 +12,8 @@ class Vigia:
     """Dona da webcam: detecta rostos, alimenta o stream e grava clipes de incidente."""
 
     def __init__(self, ao_gravar):
-        self.ao_gravar = ao_gravar  # callback(usuario_id, arquivo)
-        self.usuario = None         # {"usuario_id": ..., "nome": ...} após o login
+        self.ao_gravar = ao_gravar  
+        self.usuario = None        
         self.jpeg = None
         self.status = {"rostos": 0, "alerta": False, "gravando": False}
         os.makedirs(PASTA, exist_ok=True)
@@ -40,7 +40,7 @@ class Vigia:
             if not ok:
                 time.sleep(0.5)
                 continue
-            # mesma regra do main.py: o maior rosto é o usuário; os demais (ou um rosto pequeno) são espiões
+           
             rostos = sorted(modelo.detect(img), key=lambda r: r[2] * r[3], reverse=True)
             alerta = False
             for i, r in enumerate(rostos):
@@ -60,7 +60,7 @@ class Vigia:
             if writer is not None:
                 cv2.putText(img, "REC", (20, 40), FONTE, 0.9, (0, 0, 255), 2)
                 writer.write(img)
-                if agora - ultimo_alerta > 2 or agora - inicio > 20:  # fecha 2 s sem alerta ou no máx. 20 s
+                if agora - ultimo_alerta > 2 or agora - inicio > 20:  
                     writer.release()
                     self.ao_gravar(dono["usuario_id"], nome)
                     writer = None
