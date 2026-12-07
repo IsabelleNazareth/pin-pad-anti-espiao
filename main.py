@@ -5,6 +5,7 @@ def main():
     # Inicializa a câmera 0 (padrão do Windows) e carrega o modelo
     camera = cv2.VideoCapture(0)
     modelo = YuNetModel(threshold=0.6)
+    digitar_senha = False 
 
     if not camera.isOpened():
         print("Erro ao acessar a webcam.")
@@ -17,7 +18,8 @@ def main():
 
         # Faz a detecção de rostos
         rostos = modelo.detect(img)
-        alerta_espiao = False
+        alerta_espiao_critico = False
+        alerta_possivel_espiao = False
 
         # Ordena os rostos por tamanho (Área da caixa = largura * altura)
         # O rosto mais próximo da câmera será sempre o índice 0
@@ -40,38 +42,47 @@ def main():
             #Eixo X: Centro dos olhos para saber se o rosto está virado
             centro_olhos_x = (olho_dir_x + olho_esq_x) // 2
             desvio_nariz_x = abs(nariz_x - centro_olhos_x)
-            # Eixo Y: Distância vertical do nariz para a linha dos olhos
-            centro_olhos_y = (olho_dir_y + olho_esq_y) // 2
-            distancia_nariz_y = nariz_y - centro_olhos_y
             
-            # for i in range(3):
-            #     cv2.circle(img, (landmarks[i*2], landmarks[i*2+1]), 2, (0, 0, 255), -1)
+            for i in range(3):
+                cv2.circle(img, (landmarks[i*2], landmarks[i*2+1]), 2, (0, 0, 255), -1)
 
             if indice == 0 and largura_rosto > 80:
                 cv2.rectangle(img, (caixa[0], caixa[1]), (caixa[0] + largura_rosto, caixa[1] + altura_rosto), (255, 255, 0), 2)  # imagem, ponto inicial, ponto final, cor em RGB, espesura do retângulo preenchido 
 
-                if desvio_nariz_x > (largura_rosto * 0.20):
-                    estado = "Usuario: Rosto Virado"
-                elif distancia_nariz_y < (altura_rosto * 0.18):
-                    estado = "Usuario: Olhando pro PIN Pad" # É permitido para o usuário
+                if desvio_nariz_x < (largura_rosto * 0.2):
+                    estado_usuario = "Usuario: Olhando para Frente"
+                    digitar_senha = True
                 else:
-                    estado = "Usuario: Olhando pra Frente"
+                    estado_usuario = "Usuario: Olhando para o Lado"
                     
-                cv2.putText(img, estado, (caixa[0], caixa[1] - 10), 
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 0), 2)
+                cv2.putText(img, estado_usuario, (caixa[0], caixa[1] - 10), 
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
             
             # Qualquer outro rosto no fundo, ou rostos muito pequenos, são potenciais espiões
             else:
-                alerta_espiao = True
-                cv2.rectangle(img, (caixa[0], caixa[1]), (caixa[0] + largura_rosto, caixa[1] + altura_rosto), (0, 0, 255), 2)
-                cv2.putText(img, "ESPIAO DETECTADO!", (caixa[0], caixa[1] - 10), 
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 2)
+                # Se a pessoa ao fundo também olhar para cÂmera e se aproximar, é um espião!
+                if desvio_nariz_x < (largura_rosto * 0.2) and largura_rosto > 50:
+                    alerta_espiao_critico = True
+                    cor = (0, 0, 255) # Vermelho (Alerta Máximo)
+                    estado_espiao = "ESPIAO: Olhando pro PIN Pad!"
+                else:
+                    alerta_possivel_espiao = True
+                    cor = (0, 255, 255) # amarelo (Possível Risco)
+                    estado_espiao = "Possivel Espiao"
+
+                cv2.rectangle(img, (caixa[0], caixa[1]), (caixa[0] + largura_rosto, caixa[1] + altura_rosto), cor, 2)
+                cv2.putText(img, estado_espiao, (caixa[0], caixa[1] - 10), 
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, cor, 2)
 
 
         # Dispara o aviso geral na tela se a flag de espião ficou verdadeira
-        if alerta_espiao:
-            cv2.putText(img, "ALERTA: OMISSAO DE PRIVACIDADE!", (20, 80), 
+        if alerta_espiao_critico:
+            cv2.putText(img, "ALERTA: ESPIAO NO PIN PAD!", (20, 80), 
                         cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 3)
+        # Se tem gente ao fundo, dá apenas um aviso amarelo
+        elif alerta_possivel_espiao:
+            cv2.putText(img, "CUIDADO: Pessoa no fundo", (20, 80), 
+                        cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 255), 3)
 
         cv2.putText(img, f"Rostos detectados: {len(rostos)}", (20, 40), 
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 0, 0), 2)
