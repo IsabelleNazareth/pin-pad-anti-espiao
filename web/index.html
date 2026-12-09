@@ -90,6 +90,10 @@ li small{color:var(--mut);font-weight:400}
         <span class="chip" id="c-alerta">Sem risco</span>
         <span class="chip" id="c-rec">Sem gravação</span>
       </div>
+      <div class="chips">
+        <span class="chip" id="c-espioes">Espiões: 0</span>
+        <span class="chip bad" id="c-maquininha">Maquininha desconectada</span>
+      </div>
     </section>
     <section aria-label="Gravações">
       <h2>Últimas gravações de <span id="quem2"></span></h2>
@@ -109,11 +113,18 @@ li small{color:var(--mut);font-weight:400}
 const $ = s => document.querySelector(s);
 const api = (u, o) => fetch(u, o).then(r => r.json());
 const post = (u, b) => api(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b || {})});
-let user = null, timer = null, gravando = false, cadastro = false;
+let user = null, timer = null, loginTimer = null, gravando = false, cadastro = false;
 
 function telaLogin() {
   $("#painel").classList.add("hidden"); $("#login").classList.remove("hidden");
   $("#pin").value = ""; $("#pin").focus();
+  clearInterval(loginTimer);
+  loginTimer = setInterval(async () => {
+    try {
+      const s = await api("/sessao");
+      if (s.usuario_id) entrar(s);
+    } catch (e) {}
+  }, 1500);
 }
 function modo(c) {
   cadastro = c;
@@ -141,6 +152,7 @@ $("#form").onsubmit = async e => {
 };
 
 function entrar(u) {
+  clearInterval(loginTimer);
   user = u;
   $("#login").classList.add("hidden"); $("#painel").classList.remove("hidden");
   $("#quem").textContent = "Usuário: " + u.nome; $("#quem2").textContent = u.nome;
@@ -157,6 +169,16 @@ async function atualizarStatus() {
   try {
     const s = await api("/status");
     $("#c-rostos").textContent = "Rostos: " + s.rostos;
+    $("#c-espioes").textContent = "Espiões: " + s.espioes;
+    const m = $("#c-maquininha");
+    const sufixoPorta = s.porta_maquininha ? ` (${s.porta_maquininha})` : "";
+    m.textContent = s.maquininha_conectada ? "Maquininha conectada" + sufixoPorta : "Maquininha desconectada";
+    m.className = "chip " + (s.maquininha_conectada ? "ok" : "bad");
+    if (s.usuario && s.usuario.usuario_id && (!user || s.usuario.usuario_id !== user.usuario_id)) {
+      user = s.usuario;
+      $("#quem").textContent = "Usuário: " + user.nome; $("#quem2").textContent = user.nome;
+      carregar();
+    }
     const a = $("#c-alerta"), r = $("#c-rec");
     a.textContent = s.alerta ? "Espião detectado" : "Sem risco";
     a.className = "chip " + (s.alerta ? "bad" : "ok");

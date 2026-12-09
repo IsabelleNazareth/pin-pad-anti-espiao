@@ -1,9 +1,16 @@
+import logging
 import time
 from datetime import datetime, timedelta
 from bson import ObjectId
 from flask import Flask, request, jsonify, send_from_directory, Response
 from pymongo import MongoClient
 from camera import Vigia, PASTA
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="[%(asctime)s] %(levelname)s: %(message)s",
+    datefmt="%H:%M:%S",
+)
 
 app = Flask(__name__)
 banco = MongoClient("localhost", 27017)["pinpad"]
@@ -17,7 +24,17 @@ def registrar_incidente(usuario_id, video, tipo="espiao"):
         "data_hora": datetime.now(), "tipo": tipo, "video": video})
 
 
-vigia = Vigia(registrar_incidente)
+def autenticar_pin_maquininha(pin):
+    u = usuarios.find_one({"pin": pin, "ativo": True})
+    if u is None:
+        logging.warning("PIN invalido digitado na maquininha.")
+        return False
+    vigia.usuario = {"usuario_id": str(u["_id"]), "nome": u["nome"]}
+    logging.info("Usuario autenticado pela maquininha: %s", u["nome"])
+    return True
+
+
+vigia = Vigia(registrar_incidente, autenticar_pin_maquininha)
 
 
 @app.route("/")
@@ -96,7 +113,7 @@ def obter_video(nome_arquivo):
 
 @app.route("/status")
 def status():
-    return jsonify(vigia.status)
+    return jsonify({**vigia.status, "usuario": vigia.usuario})
 
 
 @app.route("/stream")

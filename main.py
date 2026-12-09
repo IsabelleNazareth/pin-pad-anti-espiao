@@ -1,25 +1,30 @@
+import time
 import cv2
+from camera import CAMERA_INDEX, EstabilizadorAlertas, classificar_rosto
 from YuNetModel import YuNetModel
 
 def main():
-    # Inicializa a câmera 0 (padrão do Windows) e carrega o modelo
-    camera = cv2.VideoCapture(0)
+    camera = cv2.VideoCapture(CAMERA_INDEX)
     modelo = YuNetModel(threshold=0.6)
     digitar_senha = False 
+    estabilizador_alertas = EstabilizadorAlertas()
 
     if not camera.isOpened():
         print("Erro ao acessar a webcam.")
+        camera.release()
         return
 
     while True:
         sucesso, img = camera.read()
         if not sucesso:
+            print("Erro ao capturar imagem da webcam.")
             break
 
         # Faz a detecção de rostos
         rostos = modelo.detect(img)
         alerta_espiao_critico = False
         alerta_possivel_espiao = False
+        espioes = 0
         quantidade_rostos_detectados = len(rostos)
 
         # Ordena os rostos por tamanho (Área da caixa = largura * altura)
@@ -34,47 +39,38 @@ def main():
             largura_rosto = caixa[2]
             altura_rosto = caixa[3]
             
-            # Extrai os 3 landmarks: Olho Dir, Olho Esq, Nariz
             landmarks = list(map(int, rosto[4:14]))
-            olho_dir_x, olho_dir_y = landmarks[0], landmarks[1]
-            olho_esq_x, olho_esq_y = landmarks[2], landmarks[3]
-            nariz_x, nariz_y = landmarks[4], landmarks[5]
-
-            #Eixo X: Centro dos olhos para saber se o rosto está virado
-            centro_olhos_x = (olho_dir_x + olho_esq_x) // 2
-            desvio_nariz_x = abs(nariz_x - centro_olhos_x)
             
             for i in range(3):
                 cv2.circle(img, (landmarks[i*2], landmarks[i*2+1]), 2, (0, 0, 255), -1)
 
-            if indice == 0 and largura_rosto > 80:
+            classificacao, estado = classificar_rosto(indice, rosto)
+            if classificacao == "usuario":
                 cv2.rectangle(img, (caixa[0], caixa[1]), (caixa[0] + largura_rosto, caixa[1] + altura_rosto), (255, 255, 0), 2)  # imagem, ponto inicial, ponto final, cor em RGB, espesura do retângulo preenchido 
 
-                if desvio_nariz_x < (largura_rosto * 0.2):
-                    estado_usuario = "Usuario: Olhando para Frente"
+                if estado == "Usuario: Olhando para Frente":
                     digitar_senha = True
-                else:
-                    estado_usuario = "Usuario: Olhando para o Lado"
                     
-                cv2.putText(img, estado_usuario, (caixa[0], caixa[1] - 10), 
+                cv2.putText(img, estado, (caixa[0], caixa[1] - 10), 
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
             
-            # Qualquer outro rosto no fundo, ou rostos muito pequenos, são potenciais espiões
             else:
-                # Se a pessoa ao fundo também olhar para cÂmera e se aproximar, é um espião!
-                if desvio_nariz_x < (largura_rosto * 0.2) and largura_rosto > 50:
+                if classificacao == "critico":
+                    espioes += 1
                     alerta_espiao_critico = True
                     cor = (0, 0, 255) # Vermelho (Alerta Máximo)
-                    estado_espiao = "ESPIAO: Olhando pro PIN Pad!"
                 else:
+                    espioes += 1
                     alerta_possivel_espiao = True
                     cor = (0, 255, 255) # amarelo (Possível Risco)
-                    estado_espiao = "Possivel Espiao"
 
                 cv2.rectangle(img, (caixa[0], caixa[1]), (caixa[0] + largura_rosto, caixa[1] + altura_rosto), cor, 2)
-                cv2.putText(img, estado_espiao, (caixa[0], caixa[1] - 10), 
+                cv2.putText(img, estado, (caixa[0], caixa[1] - 10), 
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, cor, 2)
 
+        alerta_espiao_critico, alerta_possivel_espiao = estabilizador_alertas.atualizar(
+            espioes, alerta_espiao_critico, time.monotonic()
+        )
 
         # Dispara o aviso geral na tela se a flag de espião ficou verdadeira
         if alerta_espiao_critico:

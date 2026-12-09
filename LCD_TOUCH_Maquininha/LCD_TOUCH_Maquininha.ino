@@ -56,8 +56,30 @@
   String entrada = "";
 
   bool embaralhado = false;
+  bool protecaoEspiaoAtiva = false;
   unsigned long tempoEmbaralhado = 0;
   const unsigned long TEMPO_DESEMBARALHAR = 10000;
+
+  String mensagemStatus = "";
+  uint16_t corMensagemStatus = RED;
+  unsigned long mensagemStatusAte = 0;
+
+  void DisplayInput();
+  void printCenteredX(const char* texto, int y, uint8_t size, uint16_t color);
+
+  void mostrarMensagemStatus(const char* texto, uint16_t cor, unsigned long duracaoMs) {
+    mensagemStatus = texto;
+    corMensagemStatus = cor;
+    mensagemStatusAte = millis() + duracaoMs;
+    DisplayInput();
+  }
+
+  void checarMensagemStatus() {
+    if (mensagemStatus.length() > 0 && (long)(millis() - mensagemStatusAte) >= 0) {
+      mensagemStatus = "";
+      DisplayInput();
+    }
+  }
 
   void setup() {
     Serial.begin(9600);    
@@ -86,7 +108,9 @@
 
   void loop() {
 
+    processarComandosSerial();
     checarTempoDesembaralhar();
+    checarMensagemStatus();
 
     TSPoint p = waitTouch();
     X = p.x;
@@ -105,7 +129,9 @@
   TSPoint waitTouch() {
     TSPoint p;
     do {
+      processarComandosSerial();
       checarTempoDesembaralhar();
+      checarMensagemStatus();
       p = ts.getPoint(); 
       pinMode(XM, OUTPUT);
       pinMode(YP, OUTPUT);
@@ -167,6 +193,11 @@
     if (col == 3 && row >= 2) { 
       Serial.print("Botao E (Confirmar): ");
       Serial.println(entrada);
+      if (entrada.length() > 0) {
+        Serial.print("PIN:");
+        Serial.println(entrada);
+        clearAllChars();
+      }
       return;
     }
     if (col == 0 && row == 3) { 
@@ -182,7 +213,17 @@
   void DisplayInput()
   {
     tft.fillRect(0, 0, 240, 80, WHITE); 
-    tft.setCursor(10, 24);
+    int cursorY = 24;
+    if (protecaoEspiaoAtiva) {
+      tft.fillRect(0, 0, 240, 24, RED);
+      printCenteredX("ESPIAO DETECTADO!", 5, 2, WHITE);
+      cursorY = 38;
+    } else if (mensagemStatus.length() > 0) {
+      tft.fillRect(0, 0, 240, 24, corMensagemStatus);
+      printCenteredX(mensagemStatus.c_str(), 5, 2, WHITE);
+      cursorY = 38;
+    }
+    tft.setCursor(10, cursorY);
     tft.setTextSize(3);
     tft.setTextColor(BLACK);
     tft.println(entrada);
@@ -310,6 +351,7 @@ void RandomMatrix() {
   tempoEmbaralhado = millis();
 
   draw_BoxNButtons();
+  DisplayInput();
 }
 
   void NotRandomMatrix()
@@ -325,9 +367,27 @@ void RandomMatrix() {
     DisplayInput();
   }
 
+  void processarComandosSerial()
+  {
+    while (Serial.available() > 0) {
+      char comando = Serial.read();
+      if (comando == 'S' && !protecaoEspiaoAtiva) {
+        protecaoEspiaoAtiva = true;
+        RandomMatrix();
+      } else if (comando == 'N' && protecaoEspiaoAtiva) {
+        protecaoEspiaoAtiva = false;
+        NotRandomMatrix();
+      } else if (comando == 'O') {
+        mostrarMensagemStatus("PIN ACEITO!", GREEN, 2500);
+      } else if (comando == 'X') {
+        mostrarMensagemStatus("PIN INVALIDO!", RED, 2500);
+      }
+    }
+  }
+
   void checarTempoDesembaralhar()
   {
-    if (embaralhado && (millis() - tempoEmbaralhado >= TEMPO_DESEMBARALHAR)) {
+    if (!protecaoEspiaoAtiva && embaralhado && (millis() - tempoEmbaralhado >= TEMPO_DESEMBARALHAR)) {
       NotRandomMatrix();
     }
   }
