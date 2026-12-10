@@ -24,7 +24,6 @@
 #define MINPRESSURE 10
 #define MAXPRESSURE 1000
 
-
 #define TS_MINX 118
 #define TS_MINY 78
 #define TS_MAXX 894
