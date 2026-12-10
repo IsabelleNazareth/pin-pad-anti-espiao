@@ -13,8 +13,6 @@
 #define LCD_RD A0
 #define LCD_RESET A4
 
-
-
 #define WHITE          0x0000 // Preto -> Branco
 #define YELLOW         0x001F // Azul -> Amarelo
 #define CYAN           0xF800 // Vermelho -> Ciano
