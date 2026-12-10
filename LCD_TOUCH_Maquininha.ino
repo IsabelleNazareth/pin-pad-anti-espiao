@@ -434,5 +434,6 @@ void checarTempoDesembaralhar()
 {
   if (!protecaoEspiaoAtiva && embaralhado && (millis() - tempoEmbaralhado >= TEMPO_DESEMBARALHAR)) {
     NotRandomMatrix();
+    
   }
 }
