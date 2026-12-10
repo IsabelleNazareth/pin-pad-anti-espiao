@@ -61,14 +61,53 @@
   const unsigned long TEMPO_DESEMBARALHAR = 10000;
 
   String mensagemStatus = "";
+  String mensagemStatusLinha2 = "";
   uint16_t corMensagemStatus = RED;
   unsigned long mensagemStatusAte = 0;
+
+  char tipoMensagemSerial = 0;
+  String bufferMensagemSerial = "";
+  unsigned long inicioMensagemSerial = 0;
 
   void DisplayInput();
   void printCenteredX(const char* texto, int y, uint8_t size, uint16_t color);
 
+  void definirLinhasStatus(const String& textoBruto) {
+    String texto = textoBruto;
+    texto.trim();
+    if (texto.length() <= 20) {
+      mensagemStatus = texto;
+      mensagemStatusLinha2 = "";
+      return;
+    }
+    if (texto.startsWith("Bem-Vindo ")) {
+      mensagemStatus = "Bem-Vindo";
+      mensagemStatusLinha2 = texto.substring(10);
+      mensagemStatusLinha2.trim();
+      if (mensagemStatusLinha2.length() > 20) {
+        mensagemStatusLinha2 = mensagemStatusLinha2.substring(0, 20);
+      }
+      return;
+    }
+    int corte = -1;
+    for (int i = 0; i <= 20 && i < (int)texto.length(); i++) {
+      if (texto.charAt(i) == ' ') corte = i;
+    }
+    if (corte > 0) {
+      mensagemStatus = texto.substring(0, corte);
+      mensagemStatusLinha2 = texto.substring(corte + 1);
+    } else {
+      mensagemStatus = texto.substring(0, 20);
+      mensagemStatusLinha2 = texto.substring(20);
+    }
+    mensagemStatusLinha2.trim();
+    if (mensagemStatusLinha2.length() > 20) {
+      mensagemStatusLinha2 = mensagemStatusLinha2.substring(0, 20);
+    }
+  }
+
   void mostrarMensagemStatus(const char* texto, uint16_t cor, unsigned long duracaoMs) {
-    mensagemStatus = texto;
+    definirLinhasStatus(String(texto));
     corMensagemStatus = cor;
     mensagemStatusAte = millis() + duracaoMs;
     DisplayInput();
@@ -77,6 +116,7 @@
   void checarMensagemStatus() {
     if (mensagemStatus.length() > 0 && (long)(millis() - mensagemStatusAte) >= 0) {
       mensagemStatus = "";
+      mensagemStatusLinha2 = "";
       DisplayInput();
     }
   }
@@ -214,13 +254,20 @@
   {
     tft.fillRect(0, 0, 240, 80, WHITE); 
     int cursorY = 24;
-    if (protecaoEspiaoAtiva) {
+    if (mensagemStatus.length() > 0) {
+      if (mensagemStatusLinha2.length() > 0) {
+        tft.fillRect(0, 0, 240, 44, corMensagemStatus);
+        printCenteredX(mensagemStatus.c_str(), 4, 2, WHITE);
+        printCenteredX(mensagemStatusLinha2.c_str(), 24, 2, WHITE);
+        cursorY = 50;
+      } else {
+        tft.fillRect(0, 0, 240, 26, corMensagemStatus);
+        printCenteredX(mensagemStatus.c_str(), 5, 2, WHITE);
+        cursorY = 38;
+      }
+    } else if (protecaoEspiaoAtiva) {
       tft.fillRect(0, 0, 240, 24, RED);
       printCenteredX("ESPIAO DETECTADO!", 5, 2, WHITE);
-      cursorY = 38;
-    } else if (mensagemStatus.length() > 0) {
-      tft.fillRect(0, 0, 240, 24, corMensagemStatus);
-      printCenteredX(mensagemStatus.c_str(), 5, 2, WHITE);
       cursorY = 38;
     }
     tft.setCursor(10, cursorY);
@@ -231,15 +278,16 @@
 
   void printCenteredX(const char* texto, int y, uint8_t size, uint16_t color)
   {
-    
     int larguraTexto = strlen(texto) * 6 * size;
     int x = (tft.width() - larguraTexto) / 2;
     if (x < 0) x = 0;
 
+    tft.setTextWrap(false);
     tft.setTextSize(size);
     tft.setTextColor(color);
     tft.setCursor(x, y);
     tft.print(texto);
+    tft.setTextWrap(true);
   }
 
   void IntroScreen()
@@ -369,14 +417,44 @@ void RandomMatrix() {
 
   void processarComandosSerial()
   {
+    if (tipoMensagemSerial != 0 && (millis() - inicioMensagemSerial > 500)) {
+      tipoMensagemSerial = 0;
+      bufferMensagemSerial = "";
+    }
     while (Serial.available() > 0) {
       char comando = Serial.read();
-      if (comando == 'S' && !protecaoEspiaoAtiva) {
+      if (tipoMensagemSerial != 0) {
+        if (comando == '\r') {
+          continue;
+        }
+        if (comando == '\n') {
+          if (bufferMensagemSerial.length() > 0) {
+            uint16_t cor = (tipoMensagemSerial == 'B') ? GREEN : RED;
+            mostrarMensagemStatus(bufferMensagemSerial.c_str(), cor, 3500);
+          }
+          tipoMensagemSerial = 0;
+          bufferMensagemSerial = "";
+        } else if (bufferMensagemSerial.length() < 42) {
+          bufferMensagemSerial += comando;
+        }
+        continue;
+      }
+
+      if (comando == 'S') {
         protecaoEspiaoAtiva = true;
         RandomMatrix();
+      } else if (comando == 'P') {
+        if (!protecaoEspiaoAtiva) {
+          protecaoEspiaoAtiva = true;
+          DisplayInput();
+        }
       } else if (comando == 'N' && protecaoEspiaoAtiva) {
         protecaoEspiaoAtiva = false;
-        NotRandomMatrix();
+        DisplayInput();
+      } else if (comando == 'B' || comando == 'E') {
+        tipoMensagemSerial = comando;
+        bufferMensagemSerial = "";
+        inicioMensagemSerial = millis();
       } else if (comando == 'O') {
         mostrarMensagemStatus("PIN ACEITO!", GREEN, 2500);
       } else if (comando == 'X') {
