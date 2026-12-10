@@ -71,3 +71,25 @@ Projeto desenvolvido para a disciplina de **Microcontroladores**, com o objetivo
   "pin": "1234",
   "ativo": true
 }
+
+```
+
+---
+
+## ▶️ Como rodar o painel
+
+1. Suba o MongoDB local e instale as dependências: `py -m pip install -r requirements.txt`
+2. Grave o sketch compatível com o seu shield Touch na Arduino Mega 2560 e **feche o Monitor Serial**:
+   - `LCD_TOUCH_Maquininha/V2/V2.ino`: para display Touch com driver `ID = 0x9797` (`XP=6, XM=A2, YP=A1, YM=7`).
+   - `LCD_TOUCH_Maquininha/LCD_TOUCH_Maquininha.ino`: para pinagem padrão (`YP=A3, XM=A2, YM=9, XP=8`).
+3. Execute `py db.py` (abre a câmera, detecta rostos, conecta automaticamente na porta USB do Arduino e serve o painel).
+4. Abra `http://localhost:5000`, cadastre um usuário e entre digitando o PIN no navegador **ou direto na maquininha física apertando `E`**.
+
+> Não rode `main.py` junto com `db.py`: só um programa pode usar a webcam por vez.
+> O índice da câmera é definido por `CAMERA_INDEX` em `camera.py`; neste computador, a câmera USB está no índice `1`.
+> O servidor detecta uma única porta serial USB. Se houver mais de uma, configure `PINPAD_SERIAL_PORT` com a porta COM da maquininha antes de iniciar `db.py` (por exemplo, `$env:PINPAD_SERIAL_PORT = "COM5"` no PowerShell).
+> Se a porta estiver ocupada, feche o Monitor Serial; o painel tenta reconectar automaticamente.
+
+- [x] `GET /incidentes` e `GET /incidentes/<usuario_id>` (filtros `?horas=` e `?limite=`)
+- [x] Painel: login por PIN, câmera ao vivo (`/stream`) com a classificação de rosto compartilhada com `main.py`, e gravação de incidentes
+- [x] Gravação automática de clipe em `videos/` quando um espião é detectado
